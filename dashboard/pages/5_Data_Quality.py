@@ -91,9 +91,10 @@ with c2:
     if yv and fig_path.is_file():
         st.image(str(fig_path), width="stretch")
         allv = yv.get("all", {})
-        st.caption(f"{allv.get('frames', 0)} ภาพ · recall รถ 4 ล้อ "
-                   f"{(allv.get('four_plus') or {}).get('recall')} · recall 2 ล้อ "
-                   f"{(allv.get('two_wheel') or {}).get('recall')}")
+        f4, f2, fp = (allv.get(k) or {} for k in ("four_plus", "two_wheel", "persons"))
+        st.caption(f"{allv.get('frames', 0)} ภาพ (ไม่นับภาพที่ไม่มั่นใจ) · รถ 4 ล้อ recall {f4.get('recall')} / precision "
+                   f"{f4.get('precision')} · มอไซค์ recall {f2.get('recall')} · กรอบคน precision {fp.get('precision')} "
+                   "(ส่วนใหญ่เป็นคนขี่มอไซค์ ไม่ใช่คนเดินเท้า)")
     else:
         st.info("ยังไม่ได้นับมือ · python src/make_validation.py แล้ว streamlit run src/validate_app.py")
 

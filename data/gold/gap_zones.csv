@@ -1,0 +1,11 @@
+slot,zone_id,n_cameras,lat,lon,mean_gap,camera_ids,names
+morning,M1,4,13.726004999999999,100.5291925,1.67,603 619 599 194,Silom-Naradhiwas Intersection | Pathum Wan Intersection | Surasak Intersection
+morning,M2,3,13.751126666666666,100.54478666666667,1.62,500 82 251,Pra Tu Num Intersection | Footbridge near Soi Ratchaprarop 3 on Ratchaprarop Road | Footbridge near Dishongsaram Temple on Phetchaburi Road
+morning,M3,5,13.768398000000001,100.50360400000001,1.41,70 370 371 576 301,"Near Thanachart Bank Public Company Limited,Branch Bang Khunphrom on Sam Sen Road | Thewet Intersection | Thewet Intersection"
+morning,M4,3,13.74644,100.51090333333333,1.31,228 68 1060,"In front of Klang Hospital on Luang Road | In front of bangkokbank Worachak Branch on Worachak Road | In front of Sai Panya School, Krung Kasem Road"
+morning,M5,3,13.76101,100.56866000000001,1.17,211 250 215,Footbridge near Soi Ratchadaphisek 3 on Ratchadaphisek Road | Footbridge near Soi Phetchaburi 38 on Phetchaburi Road | Footbridge near Soi Ratchadaphisek 7 on Ratchadaphisek Road
+afternoon,A1,3,13.726776666666666,100.52693,2.04,603 619 599,Silom-Naradhiwas Intersection | Pathum Wan Intersection | Surasak Intersection
+afternoon,A4,3,13.74644,100.51090333333333,1.7,228 68 1060,"In front of Klang Hospital on Luang Road | In front of bangkokbank Worachak Branch on Worachak Road | In front of Sai Panya School, Krung Kasem Road"
+afternoon,A5,2,13.749929999999999,100.546255,1.43,500 251,Pra Tu Num Intersection | Footbridge near Dishongsaram Temple on Phetchaburi Road
+afternoon,A2,7,13.767672857142855,100.50222428571429,1.38,70 371 301 411 370 576 1361,"Near Thanachart Bank Public Company Limited,Branch Bang Khunphrom on Sam Sen Road | Thewet Intersection | Aoo Tong Nok Intersection"
+afternoon,A3,3,13.787136666666667,100.57408333333335,1.35,118 120 219,Ratchada-Sutthisan Intersection | Ratchada-Sutthisan Intersection | Footbridge near Soi Ratchadaphisek 14 on Ratchadaphisek Road

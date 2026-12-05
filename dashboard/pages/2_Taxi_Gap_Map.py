@@ -3,7 +3,8 @@ import streamlit as st
 from shared import GOLD, RAW, gold, read, scores, slot_picker
 
 st.title("Taxi Gap Map")
-df = scores(slot_picker()).dropna(subset=["lat", "lon"]).copy()
+slot = slot_picker()
+df = scores(slot).dropna(subset=["lat", "lon"]).copy()
 all_scores = gold("gap_scores")
 clusters_path = GOLD / "camera_clusters.csv"
 if clusters_path.is_file():
@@ -42,10 +43,30 @@ if show_stands and poi_path.exists():
     layers.append(pdk.Layer("ScatterplotLayer", data=stands[["lat", "lon", "label", "detail"]],
                             get_position=["lon", "lat"], get_radius=24, radius_min_pixels=3,
                             get_fill_color=[45, 75, 155], pickable=True))
+c1, c2 = st.columns(2)
+show_heat = c1.checkbox("Heatmap แท็กซี่ที่ตรวจพบ (KDE)")
+zones_path = GOLD / "gap_zones.csv"
+show_zones = c2.checkbox("โซนช่องว่าง (DBSCAN)", value=zones_path.is_file(), disabled=not zones_path.is_file())
+if show_heat:
+    layers.insert(0, pdk.Layer("HeatmapLayer", data=df[["lon", "lat", "taxi_rate"]], get_position=["lon", "lat"],
+                               get_weight="taxi_rate", radius_pixels=70, opacity=0.45,
+                               color_range=[[237, 248, 177], [199, 233, 180], [127, 205, 187],
+                                            [65, 182, 196], [29, 145, 192], [34, 94, 168]]))
+if show_zones and zones_path.is_file():
+    zones = read(zones_path).query("slot == @slot").copy()
+    zones["label"] = "โซน " + zones.zone_id + f" · {len(zones)} โซนในช่วงนี้"
+    zones["detail"] = [f"{r.n_cameras} กล้อง gap เฉลี่ย {r.mean_gap:.2f} · {r.names}" for r in zones.itertuples()]
+    layers.insert(0, pdk.Layer("ScatterplotLayer", data=zones[["lon", "lat", "label", "detail"]],
+                               get_position=["lon", "lat"], get_radius=1100, filled=True, stroked=True,
+                               get_fill_color=[230, 76, 140, 40], get_line_color=[230, 76, 140, 220],
+                               line_width_min_pixels=2, pickable=True))
+    layers.append(pdk.Layer("TextLayer", data=zones[["lon", "lat", "zone_id"]], get_position=["lon", "lat"],
+                            get_text="zone_id", get_size=16, get_color=[120, 20, 70], get_alignment_baseline="'bottom'"))
 st.pydeck_chart(pdk.Deck(layers=layers, map_provider="carto", map_style="light",
     initial_view_state=pdk.ViewState(latitude=13.756, longitude=100.51, zoom=10.7),
     tooltip={"text": "{label}\n{detail}"}))
-st.caption("เขียวเหลือง → แดง = gap ต่ำ → สูง · วงใหญ่ = demand สูง · น้ำเงิน = จุดจอดแท็กซี่")
+st.caption("เขียวเหลือง → แดง = gap ต่ำ → สูง · วงใหญ่ = demand สูง · น้ำเงิน = จุดจอดแท็กซี่ · "
+           "วงชมพูใหญ่ = โซน DBSCAN (กล้อง gap สูงหลายตัวใกล้กันในรัศมี 1.5 กม.)")
 st.subheader("10 จุดน่ารอรับที่มีข้อมูลเพียงพอ")
 top = df.loc[~df.insufficient_data].nsmallest(10, "rank")
 st.dataframe(top[["rank", "camera_id", "name", "taxi_rate", "demand", "gap", "cluster_name"]],

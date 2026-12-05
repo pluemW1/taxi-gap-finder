@@ -1,0 +1,137 @@
+{
+  "day": {
+    "frames": 9,
+    "four_plus": {
+      "yolo": 40,
+      "manual": 62,
+      "false": 2,
+      "precision": 0.95,
+      "recall": 0.613,
+      "bias_per_frame": -2.44
+    },
+    "two_wheel": {
+      "yolo": 3,
+      "manual": 31,
+      "false": 0,
+      "precision": 1.0,
+      "recall": 0.097,
+      "bias_per_frame": -3.11
+    },
+    "persons": {
+      "yolo": 8,
+      "manual": 3,
+      "false": 6,
+      "precision": 0.25,
+      "recall": 0.667,
+      "bias_per_frame": 0.56
+    }
+  },
+  "dense": {
+    "frames": 11,
+    "four_plus": {
+      "yolo": 162,
+      "manual": 209,
+      "false": 6,
+      "precision": 0.963,
+      "recall": 0.746,
+      "bias_per_frame": -4.27
+    },
+    "two_wheel": {
+      "yolo": 8,
+      "manual": 68,
+      "false": 0,
+      "precision": 1.0,
+      "recall": 0.118,
+      "bias_per_frame": -5.45
+    },
+    "persons": {
+      "yolo": 12,
+      "manual": 4,
+      "false": 10,
+      "precision": 0.167,
+      "recall": 0.5,
+      "bias_per_frame": 0.73
+    }
+  },
+  "night": {
+    "frames": 12,
+    "four_plus": {
+      "yolo": 29,
+      "manual": 52,
+      "false": 0,
+      "precision": 1.0,
+      "recall": 0.558,
+      "bias_per_frame": -1.92
+    },
+    "two_wheel": {
+      "yolo": 0,
+      "manual": 21,
+      "false": 0,
+      "precision": null,
+      "recall": 0.0,
+      "bias_per_frame": -1.75
+    },
+    "persons": {
+      "yolo": 6,
+      "manual": 3,
+      "false": 4,
+      "precision": 0.333,
+      "recall": 0.667,
+      "bias_per_frame": 0.25
+    }
+  },
+  "rain": {
+    "frames": 10,
+    "four_plus": {
+      "yolo": 48,
+      "manual": 75,
+      "false": 4,
+      "precision": 0.917,
+      "recall": 0.587,
+      "bias_per_frame": -2.7
+    },
+    "two_wheel": {
+      "yolo": 0,
+      "manual": 27,
+      "false": 0,
+      "precision": null,
+      "recall": 0.0,
+      "bias_per_frame": -2.7
+    },
+    "persons": {
+      "yolo": 7,
+      "manual": 2,
+      "false": 3,
+      "precision": 0.571,
+      "recall": 1.0,
+      "bias_per_frame": 0.5
+    }
+  },
+  "all": {
+    "frames": 42,
+    "four_plus": {
+      "yolo": 279,
+      "manual": 398,
+      "false": 12,
+      "precision": 0.957,
+      "recall": 0.671,
+      "bias_per_frame": -2.83
+    },
+    "two_wheel": {
+      "yolo": 11,
+      "manual": 147,
+      "false": 0,
+      "precision": 1.0,
+      "recall": 0.075,
+      "bias_per_frame": -3.24
+    },
+    "persons": {
+      "yolo": 33,
+      "manual": 12,
+      "false": 23,
+      "precision": 0.303,
+      "recall": 0.833,
+      "bias_per_frame": 0.5
+    }
+  }
+}
