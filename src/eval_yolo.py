@@ -1,4 +1,4 @@
-"""Score YOLO against the manual counts (data/validation/counts.csv).
+"""Score YOLO against the manual counts (data/validation/counts_set*.csv, all merged).
 
 For each class group and condition (day / dense / rain / night):
   precision = correct boxes / YOLO boxes           (correct = YOLO boxes - boxes marked wrong)
@@ -23,7 +23,12 @@ GROUPS = {"four_plus": ["car", "truck", "bus"], "two_wheel": ["motorcycle"], "pe
 def main():
     man = pd.read_csv(VAL / "manifest.csv")
     boxes = pd.read_csv(VAL / "boxes.csv")
-    cnt = pd.read_csv(VAL / "counts.csv", dtype={"false_ids": str}).fillna({"false_ids": ""})
+    files = sorted(VAL.glob("counts*.csv"))
+    if not files:
+        raise SystemExit("no counts yet: data/validation/counts_set*.csv")
+    cnt = pd.concat([pd.read_csv(f, dtype={"false_ids": str}) for f in files]) \
+            .fillna({"false_ids": ""}).drop_duplicates("sample_id", keep="last")
+    print("count files:", [f.name for f in files])
     df = man.merge(cnt, on="sample_id")
     df = df[df.unsure == 0]
     print(f"frames counted: {len(cnt)} | used (not unsure): {len(df)}")

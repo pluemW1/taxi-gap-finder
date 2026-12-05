@@ -95,11 +95,15 @@ def main():
         all_boxes.append(b[["sample_id", "box_id", "cls", "conf", "x1", "y1", "x2", "y2"]])
         render(r, b).save(VAL / "images" / f"{r.sample_id}.jpg", quality=90)
     pd.concat(all_boxes).to_csv(VAL / "boxes.csv", index=False)
+    man = man.sort_values("sample_id").reset_index(drop=True)
+    # two counters: alternate inside each condition so both get the same mix (dense frames are slow)
+    man["assigned_set"] = man.groupby("stratum").cumcount() % 2 + 1
     keep = ["sample_id", "stratum", "image_id", "camera_id", "date", "hour",
-            "yolo_four_plus", "yolo_two_wheel", "yolo_persons"]
-    man[keep].sort_values("sample_id").to_csv(VAL / "manifest.csv", index=False)
+            "yolo_four_plus", "yolo_two_wheel", "yolo_persons", "assigned_set"]
+    man[keep].to_csv(VAL / "manifest.csv", index=False)
     print(f"validation pack: {len(man)} frames -> {VAL}")
     print(man.groupby("stratum")[["yolo_four_plus", "yolo_two_wheel", "yolo_persons"]].mean().round(1).to_string())
+    print(man.groupby(["assigned_set", "stratum"]).size().unstack(fill_value=0).to_string())
 
 
 if __name__ == "__main__":

@@ -1,4 +1,7 @@
-"""Manual counting app for the YOLO validation pack.  Run:  streamlit run src/validate_app.py"""
+"""Manual counting app for the YOLO validation pack.  Run:  streamlit run src/validate_app.py
+
+Two people can count at the same time: each picks a set in the sidebar and writes
+data/validation/counts_set<N>.csv (commit + push only your own file)."""
 from datetime import datetime
 from pathlib import Path
 
@@ -6,12 +9,14 @@ import pandas as pd
 import streamlit as st
 
 VAL = Path(__file__).resolve().parents[1] / "data" / "validation"
-OUT = VAL / "counts.csv"
 COLS = ["sample_id", "manual_four_plus", "manual_two_wheel", "manual_persons",
         "false_ids", "unsure", "note", "counted_at"]
 
 st.set_page_config(page_title="YOLO validation", layout="wide")
-man = pd.read_csv(VAL / "manifest.csv")
+man_all = pd.read_csv(VAL / "manifest.csv")
+set_no = st.sidebar.selectbox("ชุดของฉัน", sorted(man_all.assigned_set.unique()))
+man = man_all[man_all.assigned_set == set_no].reset_index(drop=True)
+OUT = VAL / f"counts_set{set_no}.csv"
 done = pd.read_csv(OUT, dtype={"false_ids": str, "note": str}) if OUT.exists() else pd.DataFrame(columns=COLS)
 done = done.fillna({"false_ids": "", "note": ""})
 
@@ -20,6 +25,8 @@ with st.sidebar:
     todo = [s for s in man.sample_id if s not in set(done.sample_id)]
     default = todo[0] if todo else man.sample_id.iloc[0]
     sid = st.selectbox("ภาพ", man.sample_id, index=int(man.index[man.sample_id == default][0]))
+    if not todo:
+        st.success(f"ครบชุด {set_no} แล้ว 🎉 commit + push ไฟล์ data/validation/counts_set{set_no}.csv")
     st.markdown(
         "**วิธีนับ (ดูภาพซ้าย)**\n"
         "- นับทุกคันที่มองออกว่าเป็นรถแยกคัน รวมรถจอด ถ้าบังกันจนมองไม่เห็นก็ไม่ต้องเดา\n"

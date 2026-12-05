@@ -6,8 +6,13 @@ data/**
 # gold tables are small: commit them (mock first, real ones later replace them)
 !data/gold/*.parquet
 !data/gold/*.csv
+!data/gold/*.json
+# scraped tables (small) so everyone has the same inputs
+!data/raw/*.csv
 # labeling pack (small crops) + everyone's label files
 !data/label/**
+# YOLO validation pack + manual counts
+!data/validation/**
 # small silver outputs teammates need
 !data/silver/quality_summary.json
 !data/silver/taxi_cv_predictions.csv
