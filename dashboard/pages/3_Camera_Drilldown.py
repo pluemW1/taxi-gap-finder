@@ -9,25 +9,79 @@ st.title("Camera Drilldown")
 cams = gold("camera_features").set_index("camera_id")
 cid = st.selectbox("กล้อง", list(cams.index), format_func=lambda x: f"{x} · {cams.at[x, 'name']}")
 cam = cams.loc[cid]
+hours = gold("camera_hour")
+day = hours[hours.hour.between(7, 17)]
+mine = day[day.camera_id == cid]
+taxi_rate = mine.taxis.sum() / max(1, mine.n_frames_color.sum())
+per_cam = day.groupby("camera_id")[["taxis", "n_frames_color"]].sum()
+city = (per_cam.taxis / per_cam.n_frames_color.where(per_cam.n_frames_color > 0)).median()
+
+# ---- headline numbers for this camera -------------------------------------------------
+m1, m2, m3 = st.columns(3)
+m1.metric("แท็กซี่ต่อภาพ (07–17 น.)", f"{taxi_rate:.2f}",
+          f"{taxi_rate / city - 1:+.0%} เทียบกล้องทั่วไป" if city else None)
+gaps = gold("gap_scores").query("camera_id == @cid").set_index("slot")
+n_ranked = int(gold("gap_scores").query("slot == 'morning' and insufficient_data == False").shape[0])
+for col, (slot, label) in zip((m2, m3), [("morning", "อันดับความขาด เช้า"), ("afternoon", "อันดับความขาด บ่าย")]):
+    if slot in gaps.index and not bool(gaps.at[slot, "insufficient_data"]):
+        col.metric(label, f"#{int(gaps.at[slot, 'rank'])}", help=f"จาก {n_ranked} กล้อง · #1 = แท็กซี่ขาดมากที่สุด")
+    else:
+        col.metric(label, "ข้อมูลไม่พอ")
 clusters_path = GOLD / "camera_clusters.csv"
 if clusters_path.is_file():
     cl = read(clusters_path).set_index("camera_id")
     if cid in cl.index:
         st.caption(f"รูปแบบรถรายชั่วโมง (KMeans): **{cl.at[cid, 'cluster_name']}**")
-hour = gold("camera_hour").query("camera_id == @cid")
-cols = ["taxis", "persons", "n_frames"] + (["n_frames_color"] if "n_frames_color" in hour else [])
-by_hour = hour.groupby("hour")[cols].sum()
-by_hour = by_hour.loc[by_hour.n_frames > 0]
-# taxis are only judged on frames bright enough to see colour (07-17 h)
-taxi_den = by_hour["n_frames_color"].where(by_hour["n_frames_color"] > 0) if "n_frames_color" in by_hour else by_hour.n_frames
-fig = go.Figure()
-fig.add_scatter(x=by_hour.index, y=by_hour.taxis / taxi_den, name="แท็กซี่ (คัน/ภาพ)",
-                mode="lines+markers", line_color=PINK)
-fig.add_scatter(x=by_hour.index, y=by_hour.persons / by_hour.n_frames, name="คน (คน/ภาพ)",
-                mode="lines+markers", line_color=LIME)
-fig.update_layout(title="แท็กซี่และคนเฉลี่ยต่อภาพ แยกตามชั่วโมง", xaxis_title="เวลาในกรุงเทพฯ (น.)",
-                  yaxis_title="จำนวนต่อภาพ (คัน หรือ คน)", xaxis_dtick=1)
-st.plotly_chart(fig, width="stretch")
+
+# ---- this camera vs the typical camera, hour by hour ---------------------------------------
+def hourly(frame, num, den, hours_range):
+    g = frame[frame.hour.isin(hours_range)].groupby(["camera_id", "hour"])[[num, den]].sum()
+    return (g[num] / g[den].where(g[den] > 0)).unstack("hour")
+
+
+def compare_chart(num, den, hours_range, title, ytitle, colour):
+    table = hourly(hours, num, den, hours_range)
+    if cid not in table.index:
+        st.caption("ไม่มีข้อมูล")
+        return
+    fig = go.Figure()
+    fig.add_bar(x=[f"{h:02d}" for h in table.columns], y=table.loc[cid], name="กล้องนี้", marker_color=colour)
+    fig.add_scatter(x=[f"{h:02d}" for h in table.columns], y=table.median(), name="กล้องทั่วไป (ค่ากลาง)",
+                    mode="lines+markers", line=dict(color="#555555", dash="dash"))
+    fig.update_layout(title=title, xaxis_title="ชั่วโมง (น.)", yaxis_title=ytitle, height=330,
+                      legend=dict(orientation="h", y=-0.3), margin=dict(l=10, r=10, t=40, b=10))
+    st.plotly_chart(fig, width="stretch")
+
+
+left, right = st.columns(2)
+with left:
+    compare_chart("taxis", "n_frames_color", range(7, 18), "แท็กซี่ที่เห็นต่อภาพ", "คัน/ภาพ", PINK)
+with right:
+    compare_chart("vehicles", "n_frames", range(6, 21), "รถทุกชนิดที่เห็นต่อภาพ", "คัน/ภาพ", LIME)
+st.caption("แท่ง = กล้องนี้ · เส้นประ = ค่ากลางของทุกกล้องในชั่วโมงเดียวกัน · แท่งต่ำกว่าเส้น = เห็นน้อยกว่ากล้องทั่วไป "
+           "· แท็กซี่ดูได้เฉพาะ 07–17 น. เพราะกลางคืนแยกสีไม่ได้")
+
+gh_path = GOLD / "gap_hourly.parquet"
+if gh_path.is_file():
+    gh = read(gh_path)
+    gh = gh[gh.camera_id.astype(str) == str(cid)].sort_values("hour")
+    if len(gh):
+        bh = read(GOLD / "best_hours.csv")
+        bh = bh[bh.camera_id.astype(str) == str(cid)]
+        start = int(bh.start_hour.iloc[0]) if len(bh) else None
+        st.subheader("ควรมารอช่วงไหน")
+        in_window = gh.hour.isin([start, start + 1]) if start is not None else gh.hour < 0
+        fig = go.Figure(go.Bar(
+            x=[f"{h:02d}" for h in gh.hour], y=gh.gap,
+            marker_color=["#DC2626" if w else ("#F59E0B" if v > 0 else "#22A05A") for w, v in zip(in_window, gh.gap)],
+            customdata=gh[["taxi_rate", "persons_pf"]],
+            hovertemplate="%{x}:00<br>คะแนนความขาด %{y:.2f}<br>แท็กซี่ %{customdata[0]:.2f}/ภาพ · คน %{customdata[1]:.2f}/ภาพ<extra></extra>"))
+        fig.add_hline(y=0, line_color="#555555")
+        fig.update_layout(height=300, xaxis_title="ชั่วโมง (น.)", yaxis_title="คะแนนความขาด",
+                          margin=dict(l=10, r=10, t=10, b=10))
+        st.plotly_chart(fig, width="stretch")
+        st.caption((f"ช่วงที่ควรมา: **{bh.window.iloc[0]} น.** (แท่งแดง) · " if start is not None else "")
+                   + "ส้ม = แท็กซี่ค่อนข้างขาด · เขียว = แท็กซี่พอ · เทียบกับทุกจุดทุกชั่วโมง เผื่อเวลา ±1 ชม.")
 
 st.subheader("ภาพตัวอย่างจากกล้อง")
 images = sorted((RAW / "images" / cid).glob(f"{cid}_????????_??????.jpg"))

@@ -32,12 +32,13 @@ def main():
     per_img = imgs[imgs.usable][["image_id", "camera_id", "date", "hour", "is_weekend", "usable_color"]] \
         .merge(counts[["image_id", "cars", "vehicles", "persons"]], on="image_id", how="inner")  # frames YOLO saw
     t = taxis[taxis.is_taxi]
+    # every image that has at least one croppable car (not only images with a taxi)
     n_taxi = pd.DataFrame({
+        "cars_croppable": taxis.groupby("image_id").size(),
         "taxis": t.groupby("image_id").size(),
         "taxis_yg": t[t.taxi_class == "taxi_yellow_green"].groupby("image_id").size(),
         "taxis_pink": t[t.taxi_class == "taxi_pink"].groupby("image_id").size(),
     })
-    n_taxi["cars_croppable"] = taxis.groupby("image_id").size()
     per_img = per_img.merge(n_taxi, left_on="image_id", right_index=True, how="left") \
                      .fillna({"taxis": 0, "taxis_yg": 0, "taxis_pink": 0, "cars_croppable": 0})
 
@@ -61,6 +62,8 @@ def main():
     print(f"taxis total: {ch.taxis.sum():,} | taxis per colour frame (07-17): "
           f"{day.taxis.sum() / max(1, day.n_frames_color.sum()):.3f}")
     print(f"persons per frame (07-17): {day.persons.sum() / max(1, day.n_frames.sum()):.2f}")
+    print(f"taxi share of croppable cars (07-17): {day.taxis.sum() / max(1, day.cars_croppable.sum()):.3f} "
+          f"({day.cars_croppable.sum():,} cars)")
 
 
 def quality_tables(imgs):

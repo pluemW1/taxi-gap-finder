@@ -34,12 +34,14 @@ else:
 qh_path = GOLD / "quality_hourly.parquet"
 if qh_path.is_file():
     qh = read(qh_path)
-    m = qh.pivot(index="date", columns="hour", values="missing")
+    pct = (100 * qh.received.clip(upper=qh.expected) / qh.expected).round(0)
+    m = qh.assign(pct=pct).pivot(index="date", columns="hour", values="pct")
     days = [pd.Timestamp(d).strftime("%a %d %b") for d in m.index]
-    fig = go.Figure(go.Heatmap(z=m.values, x=[f"{h:02d}" for h in m.columns], y=days,
-                               colorscale="Reds", colorbar_title="ภาพที่หาย",
-                               hovertemplate="%{y} %{x}:00<br>หาย %{z} จาก 600 ภาพ<extra></extra>"))
-    fig.update_layout(title="ภาพที่หายต่อชั่วโมง (100 กล้อง ควรได้ชั่วโมงละ 600 ภาพ)",
+    text = [[("" if v >= 98 else f"{v:.0f}%") for v in row] for row in m.values]
+    fig = go.Figure(go.Heatmap(z=m.values, x=[f"{h:02d}" for h in m.columns], y=days, text=text,
+                               texttemplate="%{text}", zmin=0, zmax=100, colorscale="RdYlGn",
+                               colorbar_title="% ที่ได้", hovertemplate="%{y} %{x}:00<br>ได้ภาพ %{z:.0f}%<extra></extra>"))
+    fig.update_layout(title="ได้ภาพครบกี่ % ในแต่ละชั่วโมง (เขียว = ครบ · แดง = หาย · ช่องที่มีตัวเลข = ขาดเกิน 2%)",
                       xaxis_title="ชั่วโมง (น.)", yaxis_title="", height=330)
     st.plotly_chart(fig, width="stretch")
     worst = qh.sort_values("missing", ascending=False).head(3)
@@ -76,10 +78,17 @@ with c1:
         a, b, c = st.columns(3)
         a.metric("Precision", f"{m['precision']:.2f}"); b.metric("Recall", f"{m['recall']:.2f}")
         c.metric("F1", f"{m['f1']:.2f}")
-        per = pd.DataFrame(rep["per_class"]).T
-        per = per.loc[[i for i in per.index if i.startswith(("taxi", "not"))],
-                      ["precision", "recall", "f1-score", "support"]]
-        st.dataframe(per.round(2), width="stretch")
+        names = {"taxi_yellow_green": "แท็กซี่เขียวเหลือง", "taxi_pink": "แท็กซี่ชมพู",
+                 "taxi_other": "แท็กซี่สีอื่น (ไม่นับ)", "not_taxi": "รถทั่วไป (ไม่ใช่แท็กซี่)"}
+        per = pd.DataFrame(rep["per_class"]).T.reindex([k for k in reversed(names) if k in rep["per_class"]])
+        bar = go.Figure(go.Bar(x=per["recall"] * 100, y=[f"{names[k]} · {int(n)} คัน" for k, n in zip(per.index, per["support"])],
+                               orientation="h",
+                               marker_color=[LIME if r >= .8 else ("#F59E0B" if r >= .6 else PINK) for r in per["recall"]],
+                               text=[f"{r:.0%}" for r in per["recall"]],
+                               textposition="outside"))
+        bar.update_layout(title="ทายชนิดรถถูกกี่ %", xaxis=dict(range=[0, 112], ticksuffix="%", title=""),
+                          height=250, margin=dict(l=10, r=10, t=40, b=10))
+        st.plotly_chart(bar, width="stretch")
         st.caption(f"label ที่ใช้ {rep['n_labels_used']} รูป · ตัวกรองสีทำแท็กซี่หลุด "
                    f"{rep['prefilter']['taxis_lost_by_colour_filter']} จาก {rep['prefilter']['labelled_taxis']} คัน")
     else:
@@ -87,14 +96,21 @@ with c1:
 with c2:
     st.markdown("**YOLO เทียบกับการนับมือ**")
     yv = load_json(ROOT / "reports" / "yolo_validation.json")
-    fig_path = ROOT / "reports" / "figures" / "yolo_validation.png"
-    if yv and fig_path.is_file():
-        st.image(str(fig_path), width="stretch")
+    if yv:
+        order = [("day", "กลางวัน"), ("dense", "รถแน่น"), ("rain", "ฝนตก"), ("night", "กลางคืน")]
+        rec = [(yv[k]["four_plus"]["recall"] or 0) * 100 for k, _ in order if k in yv]
+        fig = go.Figure(go.Bar(x=[t for k, t in order if k in yv], y=rec, marker_color=LIME,
+                               text=[f"{r:.0f}%" for r in rec], textposition="outside"))
+        fig.update_layout(title="YOLO หารถ 4 ล้อเจอกี่ % ของที่นับด้วยมือ", yaxis=dict(range=[0, 110], ticksuffix="%"),
+                          height=260, margin=dict(l=10, r=10, t=40, b=10))
+        st.plotly_chart(fig, width="stretch")
         allv = yv.get("all", {})
-        f4, f2, fp = (allv.get(k) or {} for k in ("four_plus", "two_wheel", "persons"))
-        st.caption(f"{allv.get('frames', 0)} ภาพ (ไม่นับภาพที่ไม่มั่นใจ) · รถ 4 ล้อ recall {f4.get('recall')} / precision "
-                   f"{f4.get('precision')} · มอไซค์ recall {f2.get('recall')} · กรอบคน precision {fp.get('precision')} "
-                   "(ส่วนใหญ่เป็นคนขี่มอไซค์ ไม่ใช่คนเดินเท้า)")
+        a1, a2, a3 = st.columns(3)
+        a1.metric("กรอบรถถูก", f"{allv['four_plus']['precision']:.0%}")
+        a2.metric("เจอมอไซค์", f"{allv['two_wheel']['recall']:.0%}")
+        a3.metric("คนเดินจริง", f"{allv['persons']['precision']:.0%}",
+                  help="กรอบ 'คน' ที่เป็นคนเดินเท้าจริง ที่เหลือส่วนใหญ่เป็นคนขี่มอไซค์")
+        st.caption(f"จากการนับมือ {allv.get('frames', 0)} ภาพ (ไม่นับภาพที่มืด/เบลอจนไม่มั่นใจ)")
     else:
         st.info("ยังไม่ได้นับมือ · python src/make_validation.py แล้ว streamlit run src/validate_app.py")
 

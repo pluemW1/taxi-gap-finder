@@ -4,7 +4,8 @@ Creates data/lakehouse/  (metadata.ducklake + Parquet data files managed by Duck
   lake.bronze.*  images, cameras
   lake.silver.*  images_clean, coverage, detections, image_counts, car_crops, taxi_crops
   lake.gold.*    camera_hour, camera_features, gap_scores, camera_clusters, gap_zones,
-                 quality_hourly, camera_quality, feature_importance
+                 quality_hourly, camera_quality, feature_importance, gap_consensus,
+                 gap_hourly, city_hourly, best_hours, daily_summary, time_effects, gap_daytype
   lake.gold.v_taxi_hourly      view: taxis / people / vehicles per frame by hour
   lake.meta.load_log           one row per table per run (append-only)
 
@@ -27,8 +28,10 @@ SOURCES = {
     "silver": {n: SILVER / f"{n}.parquet" for n in
                ["images_clean", "coverage", "detections", "image_counts", "car_crops", "taxi_crops"]},
     "gold": {**{n: GOLD / f"{n}.parquet" for n in
-                ["camera_hour", "camera_features", "gap_scores", "quality_hourly", "camera_quality"]},
-             **{n: GOLD / f"{n}.csv" for n in ["camera_clusters", "gap_zones", "feature_importance"]}},
+                ["camera_hour", "camera_features", "gap_scores", "quality_hourly", "camera_quality", "gap_hourly"]},
+             **{n: GOLD / f"{n}.csv" for n in ["camera_clusters", "gap_zones", "feature_importance", "gap_consensus",
+                                               "city_hourly", "best_hours", "daily_summary", "time_effects",
+                                               "gap_daytype"]}},
 }
 
 

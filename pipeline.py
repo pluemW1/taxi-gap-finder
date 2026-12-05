@@ -7,7 +7,7 @@
 
 Stages (src/*.py, each can also be run on its own):
   ingest -> clean -> detect (YOLO) -> make_crops -> taxi (CLIP + LR) -> aggregate -> enrich
-  -> notebooks (traffic_patterns -> analysis -> spatial_hotspots) -> lakehouse (DuckLake) -> visualize
+  -> notebooks (traffic_patterns -> analysis -> time_patterns -> spatial_hotspots) -> lakehouse (DuckLake) -> visualize
 Web scraping is a separate module (scrape/) as the course requires; enrich only reads its output.
 """
 import argparse
@@ -101,7 +101,7 @@ def enrich(force):
     return run_stage("enrich", force)
 
 
-NOTEBOOKS = ["traffic_patterns", "analysis", "spatial_hotspots"]   # order matters
+NOTEBOOKS = ["traffic_patterns", "analysis", "time_patterns", "spatial_hotspots"]   # order matters
 
 
 @task(retries=1)

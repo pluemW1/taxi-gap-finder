@@ -1,5 +1,5 @@
 import streamlit as st
-from shared import ROOT, gold, scatter, scores, slot_picker
+from shared import ROOT, gold
 
 st.title("Taxi Gap Finder")
 st.write("กล้องไหนในกรุงเทพฯ เห็นแท็กซี่น้อย เมื่อเทียบกับคนเดินถนนและสถานที่รอบกล้อง")
@@ -12,5 +12,3 @@ for col, (label, value) in zip(st.columns(4), metrics):
     col.metric(label, f"{value:,}")
 st.caption("ยอดรถและแท็กซี่รวมการตรวจพบในแต่ละภาพ รถคันเดิมอาจปรากฏหลายภาพ")
 st.image(str(ROOT / "assets/architecture.png"), caption="เส้นทางข้อมูลจากกล้องและแหล่งเสริมถึงแดชบอร์ด")
-st.subheader("What attracts taxis")
-scatter(scores(slot_picker()).query("insufficient_data == False"), "n_station")

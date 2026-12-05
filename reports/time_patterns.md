@@ -1,0 +1,14 @@
+# Time patterns · ข้อค้นพบ
+
+- **ช่วงเวลาของทั้งเมือง.** วันธรรมดาคนบนทางเท้าพีคที่ 08:00 น. แต่แท็กซี่พีคที่ 11:00 น. ชั่วโมงที่ดัชนีคนสูงกว่าแท็กซี่ชัดเจน (ช่วงความเชื่อมั่นไม่ทับกัน): 07, 08, 09, 17 น. แปลว่าช่วงเช้าตรู่และเย็นคือช่วงที่แท็กซี่ตามคนไม่ทัน ส่วนช่วงเที่ยงแท็กซี่เยอะเกินความต้องการ
+
+- **ควรไปกี่โมง.** 83% ของกล้องขาดที่สุดในช่วงเริ่ม 07–09 น. และ 15% ช่วงเริ่ม 15 น. ขึ้นไป 5 คู่ที่ขาดที่สุด: 603 (Silom-Naradhiwas Intersection) 16:00–18:00 น.; 70 (Near Thanachart Bank Public Company Limited,Branch Bang Khunphrom on Sam Sen Road) 07:00–09:00 น.; 500 (Pra Tu Num Intersection) 08:00–10:00 น.; 68 (In front of bangkokbank Worachak Branch on Worachak Road) 07:00–09:00 น.; 118 (Ratchada-Sutthisan Intersection) 08:00–10:00 น.. จุดที่ควรไปช่วงเย็น: 603 (Silom-Naradhiwas Intersection) 16:00–18:00 น.; 1060 (In front of Sai Panya School, Krung Kasem Road) 15:00–17:00 น.; 301 (Aoo Tong Nok Intersection) 15:00–17:00 น.; 36 (Near the police box and BRT Ratchapruek Station on Ratchapruek Road) 16:00–18:00 น.
+
+- **รายชั่วโมงเชื่อได้แค่ไหน.** แบ่งวันเป็น 2 ชุดแล้วคำนวณแยก ได้ Spearman 0.92 ทั้งตาราง รูปแบบรายชั่วโมงในกล้องเดียวกันตรงกันปานกลาง (ค่ากลาง rho 0.62) และชั่วโมงที่ดีที่สุดตรงกันภายใน ±1 ชม. 67% ของกล้อง gap เฉลี่ยรายชั่วโมงเรียงอันดับตรงกับผลเช้าเดิม (Spearman 0.97) จึงใช้ช่วงเวลาเป็นแนวทางได้ แต่ควรเผื่อ ±1 ชม.
+
+- **เสาร์-อาทิตย์.** เมื่อคุมกล้องและชั่วโมงแล้ว คนเดินถนน -31% (95% CI -37% ถึง -26%, ตัดทีละวัน -32% ถึง -30%) แต่แท็กซี่ -6% (95% CI -13% ถึง +2%, ตัดทีละวัน -8% ถึง -3%) คนหายไปมากกว่าแท็กซี่ วันหยุดจึงแท็กซี่ขาดน้อยกว่าวันธรรมดา อันดับวันธรรมดากับวันหยุดคล้ายกัน (Spearman 0.90, Top 10 ซ้ำ 7/10) จุดที่ขาดมากขึ้นวันหยุด: 120 (Ratchada-Sutthisan Intersection) อันดับ 22→10; 576 (Bang Lamphu Intersection) อันดับ 17→8; 1362 (Nakhon Chai Si Intersection) อันดับ 11→7; จุดที่ขาดน้อยลงวันหยุด: 1060 (In front of Sai Panya School, Krung Kasem Road) อันดับ 10→20; 70 (Near Thanachart Bank Public Company Limited,Branch Bang Khunphrom on Sam Sen Road) อันดับ 2→11; 370 (Thewet Intersection) อันดับ 9→12
+
+- **ฝนตก.** วันที่ฝน > 10 มม.: Fri 28 (13 มม.), Sat 29 (21 มม.), Mon 31 (14 มม.). แท็กซี่ +5% (95% CI -3% ถึง +12%, ตัดทีละวัน +1% ถึง +7%), เฉพาะเขียวเหลือง +5% (95% CI 0% ถึง +12%, ตัดทีละวัน +3% ถึง +8%), คน +3% (95% CI 0% ถึง +7%, ตัดทีละวัน +2% ถึง +5%), รถทั้งหมด +1% (95% CI 0% ถึง +3%, ตัดทีละวัน -1% ถึง +4%). ทิศทางเป็นแบบเดิมทุกครั้งที่ตัดวันออก แต่ช่วงความเชื่อมั่นยังคร่อม 0 จึงบอกได้แค่ว่ามีแนวโน้มเล็กน้อย ยังสรุปไม่ได้ มีข้อมูลแค่ 7 วันและฝนเป็นยอดทั้งวัน ผลนี้เป็นสมมติฐานที่ต้องเก็บข้อมูลเพิ่ม
+
+รูป: city_hourly.png, hourly_gap_heatmap.png, daily_index.png, time_effects.png
+ตาราง: gold/city_hourly.csv, gap_hourly.parquet, best_hours.csv, daily_summary.csv, time_effects.csv, gap_daytype.csv

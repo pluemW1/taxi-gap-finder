@@ -8,6 +8,8 @@ page = st.navigation([
     st.Page("pages/2_Taxi_Gap_Map.py", title="Taxi Gap Map"),
     st.Page("pages/3_Camera_Drilldown.py", title="Camera Drilldown"),
     st.Page("pages/4_What_Attracts_Taxis.py", title="What attracts taxis"),
+    st.Page("pages/6_When_To_Go.py", title="When to go"),
+    st.Page("pages/7_Weekday_and_Rain.py", title="Weekday & rain"),
     st.Page("pages/5_Data_Quality.py", title="Data Quality"),
 ])
 has_mock = False

@@ -1,40 +1,35 @@
 slot,camera_id,n_top10,name,n_rankings
+morning,500,4,Pra Tu Num Intersection,4
 morning,603,4,Silom-Naradhiwas Intersection,4
 morning,576,3,Bang Lamphu Intersection,4
 morning,228,3,In front of Klang Hospital on Luang Road,4
 morning,68,3,In front of bangkokbank Worachak Branch on Worachak Road,4
+morning,70,3,"Near Thanachart Bank Public Company Limited,Branch Bang Khunphrom on Sam Sen Road",4
 morning,211,3,Footbridge near Soi Ratchadaphisek 3 on Ratchadaphisek Road,4
-morning,500,3,Pra Tu Num Intersection,4
 morning,118,3,Ratchada-Sutthisan Intersection,4
-morning,70,2,"Near Thanachart Bank Public Company Limited,Branch Bang Khunphrom on Sam Sen Road",4
 morning,370,2,Thewet Intersection,4
 morning,371,2,Thewet Intersection,4
 morning,75,1,Under the overpass on Narathiwas Road,4
-morning,11,1,Traffic Lights near Soi Rajavithi 6 on Rajavithi Road,4
-morning,112,1,near the police box on Thiam Ruam Mit Road,4
+morning,124,1,Central barrier near the police box on Ratchadaphisek Road,4
 morning,1589,1,แยกแม้นศรี,4
-morning,412,1,Phra Athit Road,4
-morning,26,1,Near Pao Leng Pharmacy on Mahai Sawan Road (Inbound),4
+morning,250,1,Footbridge near Soi Phetchaburi 38 on Phetchaburi Road,4
 morning,604,1,Silom-Naradhiwas Intersection,4
 morning,194,1,Footbridge near Entrance to Soi Convent on South Sathorn Road,4
 morning,619,1,Pathum Wan Intersection,4
 morning,1815,1,Rama 9 Intersection,4
 morning,82,1,Footbridge near Soi Ratchaprarop 3 on Ratchaprarop Road,4
 morning,599,1,Surasak Intersection,4
+afternoon,228,4,In front of Klang Hospital on Luang Road,4
 afternoon,603,4,Silom-Naradhiwas Intersection,4
-afternoon,228,3,In front of Klang Hospital on Luang Road,4
 afternoon,68,3,In front of bangkokbank Worachak Branch on Worachak Road,4
 afternoon,70,3,"Near Thanachart Bank Public Company Limited,Branch Bang Khunphrom on Sam Sen Road",4
+afternoon,301,3,Aoo Tong Nok Intersection,4
+afternoon,1362,3,Nakhon Chai Si Intersection,4
 afternoon,211,3,Footbridge near Soi Ratchadaphisek 3 on Ratchadaphisek Road,4
 afternoon,500,3,Pra Tu Num Intersection,4
 afternoon,118,3,Ratchada-Sutthisan Intersection,4
-afternoon,301,2,Aoo Tong Nok Intersection,4
-afternoon,1362,2,Nakhon Chai Si Intersection,4
 afternoon,371,2,Thewet Intersection,4
-afternoon,11,1,Traffic Lights near Soi Rajavithi 6 on Rajavithi Road,4
-afternoon,112,1,near the police box on Thiam Ruam Mit Road,4
 afternoon,124,1,Central barrier near the police box on Ratchadaphisek Road,4
-afternoon,1589,1,แยกแม้นศรี,4
 afternoon,604,1,Silom-Naradhiwas Intersection,4
 afternoon,576,1,Bang Lamphu Intersection,4
 afternoon,194,1,Footbridge near Entrance to Soi Convent on South Sathorn Road,4
