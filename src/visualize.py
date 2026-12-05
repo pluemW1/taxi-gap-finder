@@ -135,7 +135,8 @@ def missing_heatmap():
 def taxi_gallery(imgs, taxis, n=40):
     if taxis is None:
         print("skip taxi_gallery (run taxi.py first)"); return
-    t = taxis[taxis.is_taxi].sort_values("taxi_prob", ascending=False).head(n)
+    t = taxis[taxis.is_taxi]
+    t = t.sample(min(n, len(t)), random_state=0)   # random, not top-confidence: an honest look
     crops = []
     for r in t.itertuples():
         im = Image.open(IMG_DIR / imgs.at[r.image_id, "path"]).convert("RGB")

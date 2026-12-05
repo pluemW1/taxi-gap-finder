@@ -30,7 +30,20 @@ from config import DATA, IMG_DIR, SILVER
 
 LABEL_DIR = DATA / "label"
 TAXI_CLASSES = ["taxi_yellow_green", "taxi_pink", "taxi_other"]
+COUNTED = ["taxi_yellow_green", "taxi_pink"]   # taxi_other is too rare (15 labels) to be reliable
 THRESHOLD = 0.5
+# Pre-filter for this stage. make_crops.py used 0.12 to build the label sample, but the labels
+# showed 5 of 132 taxis below 0.12 (most between 0.04 and 0.09) -> score everything >= 0.04.
+CAND_FRAC = 0.04
+# Hue sanity rule (ranges taken from our labelled taxis: yellow-green p2-p90 = 44-70 deg,
+# pink p10-p98 = 330-348 deg). Removes blue/purple/white cars the model is over-confident on.
+YG_HUE, PINK_HUE, PINK_MIN_FRAC = (35, 110), (295, 355), 0.12
+
+
+def hue_ok(df, is_yg):
+    yg = df["hue_med"].between(*YG_HUE)
+    pink = df["hue_med"].between(*PINK_HUE) & (df["col_frac"] >= PINK_MIN_FRAC)
+    return np.where(is_yg, yg, pink)
 COLOUR_COLS = ["col_frac", "hue_med", "val_mean"] + [f"hue_h{i:02d}" for i in range(12)]
 
 
@@ -82,6 +95,7 @@ def features(df, emb):
 
 def main():
     crops = pd.read_parquet(SILVER / "car_crops.parquet")
+    crops["candidate"] = crops["col_frac"] >= CAND_FRAC
     imgs = pd.read_parquet(SILVER / "images_clean.parquet").set_index("image_id")
     lab = load_labels()
 
@@ -114,13 +128,20 @@ def main():
     p_taxi = 1 - proba[:, list(classes).index("not_taxi")]
     pred_cls = np.where(p_taxi >= THRESHOLD,
                         classes[np.argmax(np.where(classes == "not_taxi", -1, proba), axis=1)], "not_taxi")
-    lab["label_pred"], lab["prob_taxi"] = pred_cls, p_taxi.round(4)
+    p_counted = sum(proba[:, list(classes).index(c)] for c in COUNTED if c in classes)
+    p_yg = proba[:, list(classes).index("taxi_yellow_green")] if "taxi_yellow_green" in classes else 0
+    p_pk = proba[:, list(classes).index("taxi_pink")] if "taxi_pink" in classes else 0
+    lab["label_pred"], lab["prob_taxi"], lab["prob_counted"] = pred_cls, p_taxi.round(4), p_counted.round(4)
+    lab["counted_pred"] = (p_counted >= THRESHOLD) & hue_ok(lab, np.asarray(p_yg >= p_pk))
 
     # metrics: unweighted (on the labelled sample) and re-weighted to the population
     t, p = lab.is_taxi_true.to_numpy(), lab.label_pred.str.startswith("taxi").to_numpy()
     pr, rc, f1, _ = precision_recall_fscore_support(t, p, average="binary")
     prw, rcw, f1w, _ = precision_recall_fscore_support(t, p, average="binary", sample_weight=lab.sample_weight)
+    tc, pc_ = lab.y.isin(COUNTED).to_numpy(), lab.counted_pred.to_numpy()
+    prc, rcc, f1c, _ = precision_recall_fscore_support(tc, pc_, average="binary")
     report = {
+        "counted_taxis_yellow_green_pink_with_hue_rule": {"precision": round(prc, 3), "recall": round(rcc, 3), "f1": round(f1c, 3)},
         "n_labels_used": int(len(lab)),
         "label_counts": lab.y.value_counts().to_dict(),
         "binary_taxi": {"precision": round(pr, 3), "recall": round(rc, 3), "f1": round(f1, 3)},
@@ -133,9 +154,10 @@ def main():
         "per_class": classification_report(lab.y, lab.label_pred, output_dict=True, zero_division=0),
     }
     (SILVER / "taxi_model_report.json").write_text(json.dumps(report, indent=2))
-    print(json.dumps({k: report[k] for k in ["binary_taxi", "binary_taxi_population_weighted", "prefilter"]}, indent=2))
+    print(json.dumps({k: report[k] for k in ["binary_taxi", "binary_taxi_population_weighted",
+                                               "counted_taxis_yellow_green_pink_with_hue_rule", "prefilter"]}, indent=2))
 
-    cvp = lab[["crop_id", "y", "label_pred", "prob_taxi", "stratum", "sample_weight", "camera_id"]] \
+    cvp = lab[["crop_id", "y", "label_pred", "prob_taxi", "prob_counted", "counted_pred", "stratum", "sample_weight", "camera_id"]] \
         .rename(columns={"y": "label_true"})
     cvp["crop_path"] = "data/label/crops/" + cvp.crop_id + ".jpg"
     cvp.to_csv(SILVER / "taxi_cv_predictions.csv", index=False)
@@ -146,17 +168,28 @@ def main():
     Xc = features(cand, np.stack([emb_of[c] for c in cand.crop_id]))
     pc = clf.predict_proba(Xc)
     cls = clf.classes_
-    cand["taxi_prob"] = 1 - pc[:, list(cls).index("not_taxi")]
+    p_any = 1 - pc[:, list(cls).index("not_taxi")]
+    cand["taxi_prob"] = sum(pc[:, list(cls).index(c)] for c in COUNTED if c in cls)
+    is_yg = pc[:, list(cls).index("taxi_yellow_green")] >= pc[:, list(cls).index("taxi_pink")]
+    cand["hue_ok"] = hue_ok(cand, is_yg)
     best = cls[np.argmax(np.where(cls == "not_taxi", -1, pc), axis=1)]
-    cand["taxi_class"] = np.where(cand.taxi_prob >= THRESHOLD, best, None)
+    cand["taxi_class"] = np.where(p_any >= THRESHOLD, best, None)
 
     out = crops.drop(columns=[c for c in crops.columns if c.startswith("hue_h")]) \
         .merge(cand[["crop_id", "taxi_prob", "taxi_class"]], on="crop_id", how="left")
     out["taxi_prob"] = out["taxi_prob"].fillna(0.0)
-    out["is_taxi"] = out["taxi_prob"] >= THRESHOLD
+    out = out.merge(cand[["crop_id", "hue_ok"]], on="crop_id", how="left")
+    out["hue_ok"] = out["hue_ok"].fillna(False).astype(bool)
+    removed = ((out.taxi_prob >= THRESHOLD) & ~out.hue_ok).sum()
+    out["is_taxi"] = (out["taxi_prob"] >= THRESHOLD) & out["hue_ok"]   # yellow-green or pink taxi
+    out.loc[out.is_taxi, "taxi_class"] = np.where(
+        out.loc[out.is_taxi, "hue_med"].between(*YG_HUE), "taxi_yellow_green", "taxi_pink")
+    out["is_taxi_other"] = out["taxi_class"].eq("taxi_other") & ~out["is_taxi"]
     out.to_parquet(SILVER / "taxi_crops.parquet", index=False)
     print(f"taxis found: {out.is_taxi.sum():,} of {len(out):,} car crops ({out.is_taxi.mean():.1%})")
     print(out[out.is_taxi].taxi_class.value_counts().to_string())
+    print(f"(other-colour taxis kept aside, not counted: {out.is_taxi_other.sum():,})")
+    print(f"(removed by hue sanity rule: {removed:,})")
 
 
 if __name__ == "__main__":
