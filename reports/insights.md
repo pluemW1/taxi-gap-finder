@@ -8,7 +8,9 @@
 
 - **ความไวของอันดับ.** จาก 10 การเปรียบเทียบข้าม 2 ช่วงเวลา Spearman 0.94 ถึง 0.99 และ Jaccard Top 10 0.54 ถึง 1.00. กทม. ใช้ตำแหน่งที่ติด Top 10 หลายแบบเป็นตัวเลือกสำรวจภาคสนาม
 
-- **Robustness.** yellow-green only (morning) Spearman 0.97, Top 10 ซ้ำ 10/10; yellow-green only (afternoon) Spearman 0.97, Top 10 ซ้ำ 10/10; taxi share (morning) Spearman 0.21, Top 10 ซ้ำ 3/10; taxi share (afternoon) Spearman 0.25, Top 10 ซ้ำ 5/10. อันดับเปลี่ยนพอสมควรเมื่อวัดแท็กซี่แบบอื่น ควรรายงานคู่กันและใช้จุดที่ติดทั้งสองแบบ
+- **Robustness.** yellow-green only (morning) Spearman 0.97, Top 10 ซ้ำ 10/10; yellow-green only (afternoon) Spearman 0.97, Top 10 ซ้ำ 10/10; taxi share (morning) Spearman 0.21, Top 10 ซ้ำ 3/10; taxi share (afternoon) Spearman 0.25, Top 10 ซ้ำ 5/10; POI-only demand (morning) Spearman 0.85, Top 10 ซ้ำ 5/10; POI-only demand (afternoon) Spearman 0.85, Top 10 ซ้ำ 3/10. อันดับเปลี่ยนพอสมควรเมื่อวัดแท็กซี่แบบอื่น ควรรายงานคู่กันและใช้จุดที่ติดทั้งสองแบบ
+
+- **จุดที่ติดอันดับแทบทุกวิธีวัด (น่าเชื่อที่สุด).** morning: 603 (Silom-Naradhiwas Intersection, 4/4), 576 (Bang Lamphu Intersection, 3/4), 228 (In front of Klang Hospital on Luang Road, 3/4), 68 (In front of bangkokbank Worachak Branch on Worachak Road, 3/4), 211 (Footbridge near Soi Ratchadaphisek 3 on Ratchadaphisek Road, 3/4), 500 (Pra Tu Num Intersection, 3/4), 118 (Ratchada-Sutthisan Intersection, 3/4); afternoon: 603 (Silom-Naradhiwas Intersection, 4/4), 228 (In front of Klang Hospital on Luang Road, 3/4), 68 (In front of bangkokbank Worachak Branch on Worachak Road, 3/4), 70 (Near Thanachart Bank Public Company Limited,Branch Bang Khunphrom on Sam Sen Road, 3/4), 211 (Footbridge near Soi Ratchadaphisek 3 on Ratchadaphisek Road, 3/4), 500 (Pra Tu Num Intersection, 3/4), 118 (Ratchada-Sutthisan Intersection, 3/4). ใช้รายชื่อนี้เป็นจุดเริ่มลงพื้นที่ เพราะไม่ขึ้นกับว่าเลือกวัดแท็กซี่หรือ demand แบบไหน
 
 - **ความสัมพันธ์กับ Supply.** persons_per_frame มี |Spearman| สูงสุด (rho 0.40, n=96). กล้อง 96 จุด ได้ R² เฉลี่ย -0.16 จาก 5/5 folds และ permutation importance สูงสุดคือ persons_per_frame (0.061 R²) ค่าเฉลี่ย R² อยู่ที่ศูนย์หรือต่ำกว่า จึงยังใช้โมเดลทำนายกับกล้องใหม่ในชุดทดสอบได้จำกัด. กทม. ใช้ฟีเจอร์ที่เด่นออกแบบการเก็บข้อมูลเพิ่มเพื่อทดสอบสาเหตุ
 
@@ -16,4 +18,4 @@
 
 ## ข้อจำกัด
 
-ภาพแยกไม่ได้ว่าแท็กซี่ว่างหรือมีผู้โดยสาร ชุดกล้องครอบคลุม 100 จุดบนถนนใหญ่ มุมและพื้นที่ในภาพต่างกัน ผลครอบคลุมชั่วโมง 07:00–17:59 และข้อมูล 1 สัปดาห์ จำนวนคนเดินถนนกับ POI เป็นตัวแทน demand และคะแนน z ยังขึ้นกับมุมกล้อง
+ภาพแยกไม่ได้ว่าแท็กซี่ว่างหรือมีผู้โดยสาร ชุดกล้องครอบคลุม 100 จุดบนถนนใหญ่ มุมและพื้นที่ในภาพต่างกัน ผลครอบคลุมชั่วโมง 07:00–17:59 และข้อมูล 1 สัปดาห์ จำนวนคนเดินถนนกับ POI เป็นตัวแทน demand และคะแนน z ยังขึ้นกับมุมกล้อง ชุดนับมือ 42 ภาพพบว่า YOLO หารถ 4 ล้อเจอ 67% (precision 0.96) หามอเตอร์ไซค์เจอเพียง 8% และกรอบ 'คน' เป็นคนเดินเท้าจริงแค่ 30% ที่เหลือส่วนใหญ่เป็นคนขี่มอเตอร์ไซค์ จึงตรวจ demand แบบไม่ใช้คนเดินถนนเพิ่มในหัวข้อ Robustness

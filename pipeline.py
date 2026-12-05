@@ -3,9 +3,11 @@
     python pipeline.py                 # run, skipping stages whose output already exists
     python pipeline.py --force         # re-run every stage
     python pipeline.py --with-scrape   # also run B's scrapers (scrape/run_all.py) first
+    python pipeline.py --skip-notebooks
 
 Stages (src/*.py, each can also be run on its own):
-  ingest -> clean -> detect (YOLO) -> make_crops -> taxi (CLIP + LR) -> aggregate -> enrich -> visualize
+  ingest -> clean -> detect (YOLO) -> make_crops -> taxi (CLIP + LR) -> aggregate -> enrich
+  -> notebooks (traffic_patterns -> analysis -> spatial_hotspots) -> lakehouse (DuckLake) -> visualize
 Web scraping is a separate module (scrape/) as the course requires; enrich only reads its output.
 """
 import argparse
@@ -29,6 +31,7 @@ OUTPUTS = {
     "taxi": SILVER / "taxi_crops.parquet",
     "aggregate": None,
     "enrich": None,
+    "lakehouse": None,
     "visualize": None,
 }
 
@@ -98,13 +101,32 @@ def enrich(force):
     return run_stage("enrich", force)
 
 
+NOTEBOOKS = ["traffic_patterns", "analysis", "spatial_hotspots"]   # order matters
+
+
+@task(retries=1)
+def run_notebook(name: str):
+    path = ROOT / "notebooks" / f"{name}.ipynb"
+    if not path.exists():
+        get_run_logger().warning(f"{path.name} not found - skipped")
+        return
+    subprocess.run([sys.executable, "-m", "jupyter", "nbconvert", "--to", "notebook", "--execute",
+                    "--inplace", "--ExecutePreprocessor.timeout=900", str(path)], check=True, cwd=path.parent)
+    return name
+
+
+@task
+def lakehouse(force):
+    return run_stage("lakehouse", force)
+
+
 @task
 def visualize(force):
     return run_stage("visualize", force)
 
 
 @flow(name="taxi-gap-finder", log_prints=True)
-def pipeline(force: bool = False, with_scrape: bool = False):
+def pipeline(force: bool = False, with_scrape: bool = False, notebooks: bool = True):
     if with_scrape:
         scrape()
     ingest(force)
@@ -114,6 +136,10 @@ def pipeline(force: bool = False, with_scrape: bool = False):
     taxi(force)
     aggregate(force)
     enrich(force)
+    if notebooks:
+        for name in NOTEBOOKS:
+            run_notebook(name)
+    lakehouse(force)
     visualize(force)
     print(f"done - gold tables in {GOLD.relative_to(ROOT)}")
 
@@ -122,5 +148,6 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--with-scrape", action="store_true")
+    ap.add_argument("--skip-notebooks", action="store_true")
     a = ap.parse_args()
-    pipeline(force=a.force, with_scrape=a.with_scrape)
+    pipeline(force=a.force, with_scrape=a.with_scrape, notebooks=not a.skip_notebooks)

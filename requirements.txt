@@ -13,3 +13,5 @@ prefect
 streamlit
 pydeck
 plotly
+ipykernel
+nbconvert
