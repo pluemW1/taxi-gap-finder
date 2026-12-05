@@ -6,6 +6,11 @@ data/**
 # gold tables are small: commit them (mock first, real ones later replace them)
 !data/gold/*.parquet
 !data/gold/*.csv
+# labeling pack (small crops) + everyone's label files
+!data/label/**
+# small silver outputs teammates need
+!data/silver/quality_summary.json
+!data/silver/taxi_cv_predictions.csv
 
 .venv/
 venv/
