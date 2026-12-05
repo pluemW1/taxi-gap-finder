@@ -1,0 +1,19 @@
+# Data is too big for git: everyone downloads cctv_images.zip from the course Drive.
+# Only the small camera list is committed (make_mock_data.py needs it).
+data/**
+!data/**/
+!data/raw/cctv_info.csv
+# gold tables are small: commit them (mock first, real ones later replace them)
+!data/gold/*.parquet
+!data/gold/*.csv
+
+.venv/
+venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+*.duckdb
+*.duckdb.wal
+.prefect/
+.streamlit/secrets.toml
+*.pt
