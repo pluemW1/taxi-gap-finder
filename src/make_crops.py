@@ -87,6 +87,7 @@ def main():
     ap.add_argument("--n-label", type=int, default=300)
     ap.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 1))
     ap.add_argument("--test", action="store_true", help="use detections_test.parquet")
+    ap.add_argument("--new-labels", action="store_true", help="rebuild the label pack (old labels become unusable)")
     args = ap.parse_args()
 
     det = pd.read_parquet(SILVER / ("detections_test.parquet" if args.test else "detections.parquet"))
@@ -114,6 +115,10 @@ def main():
     print(cars["hue_group"].value_counts().to_string())
 
     # ---- labeling sample: 2/3 colourful (spread over hue groups) + 1/3 plain -------------
+    # Never replace a label pack that people already labelled (re-runs / Prefect flow).
+    if (LABEL_DIR / "manifest.csv").exists() and not args.new_labels:
+        print("label pack already exists -> kept (use --new-labels to rebuild it)")
+        return
     rng = np.random.default_rng(7)
     n_cand, n_plain = int(args.n_label * 2 / 3), args.n_label - int(args.n_label * 2 / 3)
     parts = []
