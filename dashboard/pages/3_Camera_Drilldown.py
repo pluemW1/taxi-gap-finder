@@ -3,7 +3,7 @@ from pathlib import Path
 import plotly.graph_objects as go
 import streamlit as st
 from PIL import Image
-from shared import GOLD, LIME, PINK, RAW, ROOT, SILVER, distances, gold, read, station_lines
+from shared import GOLD, LIME, PINK, RAW, ROOT, SILVER, distances, gold, read, station_lines, taxi_complaints
 
 st.title("Camera Drilldown")
 cams = gold("camera_features").set_index("camera_id")
@@ -17,7 +17,7 @@ per_cam = day.groupby("camera_id")[["taxis", "n_frames_color"]].sum()
 city = (per_cam.taxis / per_cam.n_frames_color.where(per_cam.n_frames_color > 0)).median()
 
 # ---- headline numbers for this camera -------------------------------------------------
-m1, m2, m3 = st.columns(3)
+m1, m2, m3, m4 = st.columns(4)
 m1.metric("แท็กซี่ต่อภาพ (07–17 น.)", f"{taxi_rate:.2f}",
           f"{taxi_rate / city - 1:+.0%} เทียบกล้องทั่วไป" if city else None)
 gaps = gold("gap_scores").query("camera_id == @cid").set_index("slot")
@@ -27,11 +27,23 @@ for col, (slot, label) in zip((m2, m3), [("morning", "อันดับคว�
         col.metric(label, f"#{int(gaps.at[slot, 'rank'])}", help=f"จาก {n_ranked} กล้อง · #1 = แท็กซี่ขาดมากที่สุด")
     else:
         col.metric(label, "ข้อมูลไม่พอ")
+complaints = taxi_complaints()
+nearby = None
+if complaints is not None:
+    complaints = complaints.assign(dist_m=distances(complaints, cam.lat, cam.lon))
+    nearby = complaints[complaints.dist_m <= 1000].sort_values("dist_m")
+    m4.metric("ร้องเรียนเรื่องแท็กซี่ ใน 1 กม.", f"{len(nearby)} เรื่อง",
+              help=f"จาก Traffy Fondue 25–31 ส.ค. · ทั้งกรุงเทพฯ มี {len(complaints)} เรื่องที่ติดหมวดแท็กซี่")
 clusters_path = GOLD / "camera_clusters.csv"
 if clusters_path.is_file():
     cl = read(clusters_path).set_index("camera_id")
     if cid in cl.index:
         st.caption(f"รูปแบบรถรายชั่วโมง (KMeans): **{cl.at[cid, 'cluster_name']}**")
+if nearby is not None and len(nearby):
+    with st.expander(f"เรื่องร้องเรียนเรื่องแท็กซี่ ใกล้กล้องนี้ ({len(nearby)} เรื่อง · Traffy Fondue)"):
+        st.dataframe(nearby.assign(dist_m=nearby.dist_m.round(0).astype(int))[["date", "cats", "short", "dist_m"]]
+                     .rename(columns={"date": "วันที่", "cats": "หมวด", "short": "รายละเอียด (ย่อ)", "dist_m": "ห่าง (ม.)"}),
+                     hide_index=True, width="stretch")
 
 # ---- this camera vs the typical camera, hour by hour ---------------------------------------
 def hourly(frame, num, den, hours_range):

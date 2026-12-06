@@ -1,7 +1,7 @@
 import plotly.graph_objects as go
 import pydeck as pdk
 import streamlit as st
-from shared import GOLD, RAW, gold, read, scores, slot_picker
+from shared import GOLD, RAW, gold, read, scores, slot_picker, taxi_complaints
 
 st.title("Taxi Gap Map")
 st.write("จุดไหนคนน่าจะต้องการแท็กซี่ แต่แท็กซี่ผ่านน้อย · ยิ่งแดงยิ่งขาด")
@@ -56,11 +56,13 @@ layers = [pdk.Layer("ScatterplotLayer", data=df[["lon", "lat", "color", "radius"
                     radius_min_pixels=4, stroked=True, get_line_color=[255, 255, 255],
                     line_width_min_pixels=1, pickable=True)]
 
-c1, c2, c3 = st.columns(3)
+c1, c2, c3, c4 = st.columns(4)
+complaints = taxi_complaints()
 zones_path, poi_path = GOLD / "gap_zones.csv", RAW / "osm_poi.csv"
 show_zones = c1.checkbox("วงย่านที่ขาดต่อเนื่อง (DBSCAN)", value=zones_path.is_file(), disabled=not zones_path.is_file())
 show_heat = c2.checkbox("ความหนาแน่นแท็กซี่ (KDE)")
 show_stands = c3.checkbox("จุดจอดแท็กซี่ (OSM)", disabled=not poi_path.exists())
+show_traffy = c4.checkbox("ร้องเรียนเรื่องแท็กซี่ (Traffy)", disabled=complaints is None or complaints.empty)
 if show_heat:
     layers.insert(0, pdk.Layer("HeatmapLayer", data=df[["lon", "lat", "taxi_rate"]], get_position=["lon", "lat"],
                                get_weight="taxi_rate", radius_pixels=70, opacity=0.4,
@@ -85,12 +87,25 @@ if show_stands and poi_path.exists():
                             get_position=["lon", "lat"], get_radius=40, radius_min_pixels=3,
                             get_fill_color=[45, 75, 155], pickable=True))
 
+if show_traffy and complaints is not None:
+    tr = complaints.copy()
+    tr["label"] = "Traffy · " + tr["date"] + " · " + tr["cats"]
+    tr["detail"] = tr["short"]
+    layers.append(pdk.Layer("ScatterplotLayer", data=tr[["lat", "lon", "label", "detail"]],
+                            get_position=["lon", "lat"], get_radius=70, radius_min_pixels=5,
+                            get_fill_color=[124, 58, 237, 220], stroked=True, get_line_color=[255, 255, 255],
+                            line_width_min_pixels=1, pickable=True))
+
 st.pydeck_chart(pdk.Deck(layers=layers, map_provider="carto", map_style="light",
                          initial_view_state=pdk.ViewState(latitude=13.756, longitude=100.53, zoom=10.8),
                          tooltip={"text": "{label}\n{detail}"}))
 counts = df.group.value_counts()
 st.markdown("   ".join(f"{GROUPS[g][0]} **{counts.get(g, 0)}**" for g in GROUPS)
-            + ("   🟦 จุดจอดแท็กซี่" if show_stands else ""))
+            + ("   🟦 จุดจอดแท็กซี่" if show_stands else "")
+            + (f"   🟪 ร้องเรียนแท็กซี่ {len(complaints)} เรื่อง" if show_traffy and complaints is not None else ""))
+if show_traffy:
+    st.caption("จุดม่วง = เรื่องที่คนร้องเรียนผ่าน Traffy Fondue 25–31 ส.ค. ที่ติดหมวดแท็กซี่ (scrape ผ่าน API) · "
+               "ส่วนใหญ่เป็นแท็กซี่จอดรอหรือจอดขวาง จึงบอกว่าแถวนั้นมีแท็กซี่วนอยู่ ใช้ตรวจไขว้กับที่กล้องนับได้")
 st.caption("ชี้ที่จุดเพื่อดูรายละเอียด · วงแดงใหญ่ = ย่านที่มีกล้อง \"ขาด\" หลายตัวอยู่ใกล้กันในรัศมี 1.5 กม.")
 
 # ---- top 10 as a bar chart ---------------------------------------------------------------

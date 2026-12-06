@@ -99,3 +99,20 @@ def station_lines(station_names, wiki):
         if len(lookup[key]) == 1:
             matches[name] = next(iter(lookup[key])) + label
     return matches
+
+
+def taxi_complaints():
+    """Traffy Fondue tickets tagged as taxi-related (scrape/traffy.py), with phone numbers masked."""
+    path = RAW / "traffy.csv"
+    if not path.is_file():
+        return None
+    t = read(path)
+    flag = t["is_taxi_related"].astype(str).str.lower().isin(["true", "1"])
+    t = t[flag].dropna(subset=["lat", "lon"]).copy()
+    text = t["description"].fillna("").astype(str)
+    text = text.str.replace(r"\+?\d[\d\-\s]{7,}\d", "[ตัดเบอร์โทร]", regex=True)
+    text = text.str.replace("**", "", regex=False).str.replace(r"\s+", " ", regex=True).str.strip()
+    t["short"] = text.where(text.str.len() <= 90, text.str.slice(0, 90) + "…")
+    t["date"] = t["ts_local"].astype(str).str.slice(0, 10)
+    t["cats"] = t["categories"].fillna("").astype(str).str.replace("|", " · ", regex=False)
+    return t
